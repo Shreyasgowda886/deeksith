@@ -1,0 +1,359 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CampusFind - College Lost & Found</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+
+<body>
+
+    <nav class="navbar">
+        <div class="logo">🎓 CampusFind</div>
+
+        <div class="nav-links">
+            <a href="#home">Home</a>
+            <a href="#items">Browse Items</a>
+            <a href="#report">Report Item</a>
+        </div>
+    </nav>
+
+    <section class="hero" id="home">
+        <div class="hero-content">
+            <h1>Campus<span>Find</span></h1>
+            <h2>College Lost & Found Portal</h2>
+
+            <p>Lost something? Found something?</p>
+            <p>Helping students reunite with their belongings.</p>
+
+            <div class="hero-buttons">
+                <a href="#lostForm" class="btn lost-btn">Report Lost Item</a>
+                <a href="#foundForm" class="btn found-btn">Report Found Item</a>
+            </div>
+        </div>
+    </section>
+
+    <section class="report-section" id="report">
+
+        <!-- Lost Item Form -->
+        <form id="lostForm" onsubmit="saveItem(event, 'Lost')">
+
+            <h2>🔍 Report a Lost Item</h2>
+
+            <input type="text" id="lostName"
+                placeholder="Item name" required>
+
+            <input type="text" id="lostCategory"
+                placeholder="Category" required>
+
+            <input type="text" id="lostLocation"
+                placeholder="Where did you lose it?" required>
+
+            <input type="date" id="lostDate" required>
+
+            <textarea id="lostDescription"
+                placeholder="Describe the item"></textarea>
+
+            <label for="lostImage">📷 Upload or Take Item Photo</label>
+
+            <input type="file" id="lostImage"
+                accept="image/*" capture="environment">
+
+            <img id="lostPreview" class="preview" alt="Lost item preview">
+
+            <input type="text" id="lostContact"
+                placeholder="Your contact details" required>
+
+            <button type="submit">Submit Lost Item</button>
+
+        </form>
+
+
+        <!-- Found Item Form -->
+        <form id="foundForm" onsubmit="saveItem(event, 'Found')">
+
+            <h2>✅ Report a Found Item</h2>
+
+            <input type="text" id="foundName"
+                placeholder="Item name" required>
+
+            <input type="text" id="foundCategory"
+                placeholder="Category" required>
+
+            <input type="text" id="foundLocation"
+                placeholder="Where did you find it?" required>
+
+            <input type="date" id="foundDate" required>
+
+            <textarea id="foundDescription"
+                placeholder="Describe the item"></textarea>
+
+            <label for="foundImage">📷 Upload or Take Item Photo</label>
+
+            <input type="file" id="foundImage"
+                accept="image/*" capture="environment">
+
+            <img id="foundPreview" class="preview" alt="Found item preview">
+
+            <input type="text" id="foundContact"
+                placeholder="Your contact details" required>
+
+            <button type="submit">Submit Found Item</button>
+
+        </form>
+
+    </section>
+
+
+    <section class="items-section" id="items">
+
+        <div class="items-heading">
+            <h2>Recently Reported Items</h2>
+
+            <input type="text" id="searchInput"
+                placeholder="Search items..."
+                oninput="displayItems()">
+        </div>
+
+        <div id="itemList"></div>
+
+    </section>
+
+
+    <footer>
+        <p>© 2026 CampusFind | College Lost & Found Portal</p>
+        <p>Helping students find what they have lost.</p>
+    </footer>
+
+
+    <script>
+
+        // Image Preview
+        document.getElementById("lostImage").addEventListener("change", function() {
+            previewImage(this, "lostPreview");
+        });
+
+        document.getElementById("foundImage").addEventListener("change", function() {
+            previewImage(this, "foundPreview");
+        });
+
+
+        function previewImage(input, previewId) {
+
+            const preview = document.getElementById(previewId);
+
+            if (input.files && input.files[0]) {
+
+                if (!input.files[0].type.startsWith("image/")) {
+                    alert("Please select an image file.");
+                    input.value = "";
+                    return;
+                }
+
+                const reader = new FileReader();
+
+                reader.onload = function(event) {
+                    preview.src = event.target.result;
+                    preview.style.display = "block";
+                };
+
+                reader.readAsDataURL(input.files[0]);
+
+            } else {
+                preview.style.display = "none";
+            }
+        }
+
+
+        // Compress image before saving
+        function compressImage(file) {
+
+            return new Promise((resolve, reject) => {
+
+                if (!file) {
+                    resolve("");
+                    return;
+                }
+
+                const reader = new FileReader();
+
+                reader.onload = function(event) {
+
+                    const img = new Image();
+
+                    img.onload = function() {
+
+                        const canvas = document.createElement("canvas");
+
+                        const maxSize = 900;
+
+                        let width = img.width;
+                        let height = img.height;
+
+                        if (width > height && width > maxSize) {
+                            height = height * maxSize / width;
+                            width = maxSize;
+                        } else if (height > maxSize) {
+                            width = width * maxSize / height;
+                            height = maxSize;
+                        }
+
+                        canvas.width = width;
+                        canvas.height = height;
+
+                        const context = canvas.getContext("2d");
+
+                        context.drawImage(img, 0, 0, width, height);
+
+                        resolve(canvas.toDataURL("image/jpeg", 0.7));
+
+                    };
+
+                    img.onerror = reject;
+                    img.src = event.target.result;
+
+                };
+
+                reader.onerror = reject;
+                reader.readAsDataURL(file);
+
+            });
+
+        }
+
+
+        // Save Lost or Found Item
+        async function saveItem(event, status) {
+
+            event.preventDefault();
+
+            const prefix = status.toLowerCase();
+
+            const imageFile = document.getElementById(prefix + "Image").files[0];
+
+            try {
+
+                const imageData = await compressImage(imageFile);
+
+                const item = {
+
+                    name: document.getElementById(prefix + "Name").value,
+                    category: document.getElementById(prefix + "Category").value,
+                    location: document.getElementById(prefix + "Location").value,
+                    date: document.getElementById(prefix + "Date").value,
+                    description: document.getElementById(prefix + "Description").value,
+                    contact: document.getElementById(prefix + "Contact").value,
+                    status: status,
+                    image: imageData
+
+                };
+
+                let items = JSON.parse(localStorage.getItem("campusItems")) || [];
+
+                items.push(item);
+
+                localStorage.setItem("campusItems", JSON.stringify(items));
+
+                alert(status + " item reported successfully!");
+
+                event.target.reset();
+
+                document.getElementById(prefix + "Preview").style.display = "none";
+
+                displayItems();
+
+            } catch (error) {
+
+                alert("Unable to save the item. Try a smaller photo or remove the photo and try again.");
+
+            }
+
+        }
+
+
+        // Display Items
+        function displayItems() {
+
+            const items = JSON.parse(localStorage.getItem("campusItems")) || [];
+
+            const search = document.getElementById("searchInput").value.toLowerCase();
+
+            const itemList = document.getElementById("itemList");
+
+            itemList.innerHTML = "";
+
+            const filteredItems = items.filter(item =>
+                item.name.toLowerCase().includes(search) ||
+                item.category.toLowerCase().includes(search)
+            );
+
+            if (filteredItems.length === 0) {
+
+                itemList.innerHTML = `
+                    <div class="empty-message">
+                        <h3>No items reported yet.</h3>
+                        <p>Be the first to report something!</p>
+                    </div>
+                `;
+
+                return;
+            }
+
+            filteredItems.forEach(item => {
+
+                const card = document.createElement("div");
+
+                card.className = "item-card";
+
+                if (item.image) {
+
+                    const image = document.createElement("img");
+
+                    image.src = item.image;
+                    image.className = "item-photo";
+                    image.alt = item.name;
+
+                    card.appendChild(image);
+
+                }
+
+                const heading = document.createElement("h3");
+                heading.textContent = item.name + " (" + item.status + ")";
+
+                const category = document.createElement("p");
+                category.textContent = "Category: " + item.category;
+
+                const location = document.createElement("p");
+                location.textContent = "Location: " + item.location;
+
+                const date = document.createElement("p");
+                date.textContent = "Date: " + item.date;
+
+                const description = document.createElement("p");
+                description.textContent = "Description: " + item.description;
+
+                const contact = document.createElement("p");
+                contact.textContent = "Contact: " + item.contact;
+
+                card.append(
+                    heading,
+                    category,
+                    location,
+                    date,
+                    description,
+                    contact
+                );
+
+                itemList.appendChild(card);
+
+            });
+
+        }
+
+        displayItems();
+
+    </script>
+
+</body>
+</html>
